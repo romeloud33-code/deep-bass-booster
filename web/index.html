@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DeepBass Studio - Sub-Bass Audio Booster & Deepener</title>
+  <meta name="description" content="Professional DSP Audio Workstation to make low sounds deeper, punchier, and louder through pitch shifting, low-end EQ sculpting, tube saturation, bass compression, and peak limiting.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-bg-glow"></div>
+
+  <div class="app-container">
+    <!-- Header Bar -->
+    <header class="studio-header">
+      <div class="brand-section">
+        <div class="brand-icon">🔊</div>
+        <div class="brand-info">
+          <h1>DEEPBASS STUDIO <span class="badge-version">v2.0 DSP</span></h1>
+          <p>Low-Frequency Maximizer & Sub-Bass Engineering Workstation</p>
+        </div>
+      </div>
+
+      <div class="header-status-bar">
+        <div class="dsp-status-pill">
+          <div class="pulse-dot"></div>
+          <span id="dsp-status-text">DSP ACTIVE</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-ab-bypass" class="btn btn-bypass" title="Toggle between Raw Original and Deep Processed (Hotkey: B)">
+          ⚡ DEEP BASS ACTIVE
+        </button>
+        <button id="btn-export-wav" class="btn btn-primary" title="Render 32-bit float offline DSP graph to 16-bit Master WAV">
+          💾 Export Master WAV
+        </button>
+      </div>
+    </header>
+
+    <!-- Source Selection & Factory Presets Bar -->
+    <section class="source-preset-grid">
+      <!-- Left: Audio Source Selectors -->
+      <div class="rack-panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>01.</span> Input Audio Source</div>
+          <button id="btn-mic-record" class="btn" style="padding: 4px 10px; font-size: 11px;">
+            🎙️ Record Voice / Mic
+          </button>
+        </div>
+
+        <div id="mic-recording-drawer" class="mic-drawer hidden">
+          <div class="mic-status">
+            <div class="mic-rec-dot recording"></div>
+            <span id="mic-time-display">Recording... 0:00</span>
+          </div>
+          <span style="font-size: 11px; color: var(--text-dim);">Speak naturally, then stop to pitch down</span>
+        </div>
+
+        <div class="source-selector-row">
+          <button class="source-chip active" data-sample="808-kick">💥 Heavy 808 Kick</button>
+          <button class="source-chip" data-sample="acoustic-kick">🥁 Acoustic Kick Drum</button>
+          <button class="source-chip" data-sample="bassline">🎸 Funk Bassline</button>
+          <button class="source-chip" data-sample="vocal-synth">🎙️ Baritone Voice</button>
+          <button class="source-chip" data-sample="cinematic-impact">🔊 Sub Impact</button>
+        </div>
+
+        <div id="file-dropzone" class="file-dropzone-inline">
+          <div class="file-drop-info">
+            <span style="font-size: 16px;">📂</span>
+            <span>Drop custom audio file here or click to browse (WAV, MP3, AAC, FLAC, M4A, OGG)</span>
+          </div>
+          <input type="file" id="audio-file-input" accept="audio/*" class="hidden">
+        </div>
+      </div>
+
+      <!-- Right: Studio Preset Bank -->
+      <div class="rack-panel">
+        <div class="panel-header">
+          <div class="panel-title"><span>02.</span> Factory Studio Presets</div>
+          <span style="font-size: 11px; color: var(--text-dim);">1-Click Instant Tuning</span>
+        </div>
+
+        <div id="presets-grid" class="preset-chips-grid">
+          <!-- Populated by presets.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Visualizer & Diagnostics Deck -->
+    <section class="visualizer-section">
+      <!-- 60 FPS FFT Spectrum Analyzer with Bode EQ Curve -->
+      <div class="visualizer-card">
+        <div class="panel-header" style="border: none; padding: 0;">
+          <div class="panel-title"><span>03.</span> Real-Time FFT Spectrum & Bode EQ Curve</div>
+          <div style="display: flex; gap: 12px; font-size: 10px; font-family: var(--font-mono);">
+            <span style="color: #38bdf8;">■ Sub-Bass (20-60Hz)</span>
+            <span style="color: #a78bfa;">■ Bass (60-250Hz)</span>
+            <span style="color: #fbbf24;">■ Mud (400Hz)</span>
+            <span style="color: #f43f5e;">— Active EQ Curve</span>
+          </div>
+        </div>
+        <div class="canvas-container">
+          <canvas id="spectrum-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Live Oscilloscope Waveform & Stereo VU Meters -->
+      <div class="visualizer-card">
+        <div class="panel-header" style="border: none; padding: 0;">
+          <div class="panel-title"><span>04.</span> Waveform & True Peak Meters</div>
+          <span id="current-track-name" style="font-size: 11px; color: var(--accent-cyan); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;">
+            808 Kick
+          </span>
+        </div>
+        <div class="scope-vu-container">
+          <div class="scope-canvas-wrap">
+            <canvas id="scope-canvas"></canvas>
+          </div>
+          <div class="vu-meter-col">
+            <div class="vu-bars-pair">
+              <div class="vu-bar-channel">
+                <div id="vu-left-fill" class="vu-bar-fill"></div>
+              </div>
+              <div class="vu-bar-channel">
+                <div id="vu-right-fill" class="vu-bar-fill"></div>
+              </div>
+            </div>
+            <span class="vu-label">PEAK</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Audio Transport Bar -->
+    <section class="transport-bar">
+      <div class="transport-controls">
+        <button id="btn-play-pause" class="btn btn-transport btn-play" title="Play/Pause (Spacebar)">▶</button>
+        <button id="btn-stop" class="btn btn-transport" title="Stop Audio">⏹</button>
+      </div>
+
+      <div class="scrubber-section">
+        <div class="time-readout">
+          <span id="time-current">0:00.0</span> / <span id="time-total">0:00.0</span>
+        </div>
+        <input type="range" id="scrubber-bar" class="control-slider scrubber-slider" min="0" max="1" step="0.01" value="0">
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; width: 180px;">
+        <span style="font-size: 11px; color: var(--text-dim); font-weight: 600;">MASTER:</span>
+        <input type="range" id="master-volume-slider" class="control-slider" min="0" max="100" value="90">
+        <span id="master-volume-val" class="control-val" style="min-width: 32px; font-size: 11px;">90%</span>
+      </div>
+    </section>
+
+    <!-- 5-Stage DSP Hardware-Style Rack Console -->
+    <section class="dsp-racks-grid">
+      <!-- Rack 1: Pitch Shifter & Transposer -->
+      <div class="dsp-rack">
+        <div class="dsp-rack-header">
+          <div class="rack-title-wrap">
+            <span class="rack-num">STAGE 1</span>
+            <span class="rack-name">Pitch Shifter</span>
+          </div>
+          <div class="segmented-control">
+            <button id="mode-varispeed" class="segmented-btn active">Varispeed</button>
+            <button id="mode-granular" class="segmented-btn">Granular</button>
+          </div>
+        </div>
+
+        <div class="piano-transpose-view">
+          <div class="piano-note-box">
+            <span class="note-label">Original Note</span>
+            <span class="note-val">C3</span>
+            <span class="note-hz">130.8 Hz</span>
+          </div>
+          <div class="note-arrow">➔</div>
+          <div class="piano-note-box">
+            <span class="note-label">Deep Transposed</span>
+            <span id="pitched-note-name" class="note-val" style="color: var(--accent-cyan);">G2</span>
+            <span id="pitched-note-hz" class="note-hz">98.0 Hz</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Semitones (Pitch Down)</span>
+            <span id="pitch-semitones-val" class="control-val">-5 st</span>
+          </div>
+          <input type="range" id="pitch-semitones-slider" class="control-slider" min="-24" max="0" step="1" value="-5">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Fine Cents</span>
+            <span id="pitch-cents-val" class="control-val">0 ¢</span>
+          </div>
+          <input type="range" id="pitch-cents-slider" class="control-slider" min="-100" max="100" step="1" value="0">
+        </div>
+      </div>
+
+      <!-- Rack 2: 3-Band Low-End Sculpting EQ -->
+      <div class="dsp-rack">
+        <div class="dsp-rack-header">
+          <div class="rack-title-wrap">
+            <span class="rack-num">STAGE 2</span>
+            <span class="rack-name">Low-End Sculpt EQ</span>
+          </div>
+          <button id="hpf-toggle-btn" class="btn active" style="padding: 3px 8px; font-size: 10px;">
+            HPF ON (20Hz Rumble Cut)
+          </button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Sub-Bass / Body Boost</span>
+            <span id="bass-gain-val" class="control-val">+12 dB</span>
+          </div>
+          <input type="range" id="bass-gain-slider" class="control-slider" min="0" max="24" step="0.5" value="12">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Boost Frequency</span>
+            <span id="bass-freq-val" class="control-val">80 Hz</span>
+          </div>
+          <input type="range" id="bass-freq-slider" class="control-slider" min="35" max="200" step="1" value="80">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Mud Scoop Cut (400 Hz)</span>
+            <span id="mud-gain-val" class="control-val" style="color: var(--accent-amber);">-6 dB</span>
+          </div>
+          <input type="range" id="mud-gain-slider" class="control-slider" min="-15" max="0" step="0.5" value="-6">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>High Tamer / Shelf</span>
+            <span id="high-gain-val" class="control-val">-2 dB</span>
+          </div>
+          <input type="range" id="high-gain-slider" class="control-slider" min="-12" max="6" step="0.5" value="-2">
+        </div>
+
+        <input type="hidden" id="hpf-freq-slider" value="20">
+        <span id="hpf-freq-val" class="hidden">20 Hz</span>
+        <input type="hidden" id="mud-freq-slider" value="400">
+        <span id="mud-freq-val" class="hidden">400 Hz</span>
+      </div>
+
+      <!-- Rack 3: Harmonic Saturation & Tube / Tape Drive -->
+      <div class="dsp-rack">
+        <div class="dsp-rack-header">
+          <div class="rack-title-wrap">
+            <span class="rack-num">STAGE 3</span>
+            <span class="rack-name">Harmonic Saturation</span>
+          </div>
+        </div>
+
+        <div class="segmented-control">
+          <button class="segmented-btn sat-type-btn" data-type="tape">Warm Tape</button>
+          <button class="segmented-btn sat-type-btn active" data-type="tube">Hot Tube</button>
+          <button class="segmented-btn sat-type-btn" data-type="softclip">Soft Clip</button>
+          <button class="segmented-btn sat-type-btn" data-type="overtone">Overtone</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Harmonic Drive</span>
+            <span id="sat-drive-val" class="control-val">35%</span>
+          </div>
+          <input type="range" id="sat-drive-slider" class="control-slider" min="0" max="100" step="1" value="35">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Saturation Mix (Wet/Dry)</span>
+            <span id="sat-mix-val" class="control-val">60%</span>
+          </div>
+          <input type="range" id="sat-mix-slider" class="control-slider" min="0" max="100" step="1" value="60">
+        </div>
+
+        <p style="font-size: 11px; color: var(--text-dim); line-height: 1.3;">
+          Generates rich 2nd & 3rd harmonic overtones (100–250Hz) so deep sub notes are heard clearly on mobile speakers and earphones.
+        </p>
+      </div>
+
+      <!-- Rack 4: Punchy Bass Dynamics Compressor -->
+      <div class="dsp-rack">
+        <div class="dsp-rack-header">
+          <div class="rack-title-wrap">
+            <span class="rack-num">STAGE 4</span>
+            <span class="rack-name">Bass Compressor</span>
+          </div>
+        </div>
+
+        <div class="gr-meter-wrap">
+          <div class="gr-meter-label-row">
+            <span>GAIN REDUCTION</span>
+            <span id="gr-value-display">-0.0 dB</span>
+          </div>
+          <div class="gr-meter-track">
+            <div id="gr-meter-fill" class="gr-meter-bar"></div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Threshold</span>
+            <span id="comp-thresh-val" class="control-val">-18 dB</span>
+          </div>
+          <input type="range" id="comp-thresh-slider" class="control-slider" min="-36" max="0" step="1" value="-18">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Ratio</span>
+            <span id="comp-ratio-val" class="control-val">6:1</span>
+          </div>
+          <input type="range" id="comp-ratio-slider" class="control-slider" min="2" max="12" step="1" value="6">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Attack (Transient Punch)</span>
+            <span id="comp-attack-val" class="control-val">10 ms</span>
+          </div>
+          <input type="range" id="comp-attack-slider" class="control-slider" min="5" max="50" step="1" value="10">
+        </div>
+      </div>
+
+      <!-- Rack 5: Peak Limiter & Loudness Maximizer -->
+      <div class="dsp-rack">
+        <div class="dsp-rack-header">
+          <div class="rack-title-wrap">
+            <span class="rack-num">STAGE 5</span>
+            <span class="rack-name">Peak Limiter & Loudness</span>
+          </div>
+          <span style="font-size: 10px; color: var(--accent-emerald); font-weight: 700;">-0.2 dBFS CEIL</span>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <span>Loudness Drive (Push)</span>
+            <span id="loudness-drive-val" class="control-val">+6 dB</span>
+          </div>
+          <input type="range" id="loudness-drive-slider" class="control-slider" min="0" max="20" step="0.5" value="6">
+        </div>
+
+        <div class="piano-transpose-view" style="background: rgba(16, 185, 129, 0.05); border-color: rgba(16, 185, 129, 0.2);">
+          <div style="font-size: 11px; color: var(--accent-emerald);">
+            <strong>Anti-Clip Brickwall Protection:</strong> Lookahead soft-knee limiter guarantees absolute 0dB digital ceiling protection while maximizing perceived punch.
+          </div>
+        </div>
+
+        <p style="font-size: 11px; color: var(--text-dim); line-height: 1.3;">
+          Increases RMS loudness and perceived thickness without digital clipping or speaker-destroying distortion.
+        </p>
+      </div>
+    </section>
+
+    <!-- Audio Physics Knowledge Deck -->
+    <section class="physics-guide-card">
+      <div class="physics-guide-header">
+        <span>🔬 The Science of Low & Deep Sound Engineering</span>
+      </div>
+      <div class="physics-pills-grid">
+        <div class="physics-pill">
+          <div class="physics-pill-title">1. Low Pitch & Frequency (Hz)</div>
+          <div class="physics-pill-body">A low pitch comes from slower sound wave vibrations. Sub-bass lives between 20–60 Hz, while rich musical bass sits between 60–250 Hz.</div>
+        </div>
+        <div class="physics-pill">
+          <div class="physics-pill-title">2. Low EQ & Mud Scoop</div>
+          <div class="physics-pill-body">Boosting 80–200 Hz gives heavy body. Cutting muddy 400 Hz boxiness removes clutter, and high-passing at 20 Hz removes inaudible energy to free up headroom.</div>
+        </div>
+        <div class="physics-pill">
+          <div class="physics-pill-title">3. Harmonic Saturation</div>
+          <div class="physics-pill-body">Sub frequencies alone cannot be reproduced by phone/earbud speakers. Adding tape/tube saturation creates audible harmonic overtones (100–250 Hz).</div>
+        </div>
+        <div class="physics-pill">
+          <div class="physics-pill-title">4. Compression & Limiting</div>
+          <div class="physics-pill-body">A fast 10ms attack lets the initial kick drum click pass before squeezing the sustain. Driving into a -0.2 dBFS limiter yields maximum loud commercial punch safely.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="studio-footer">
+      DeepBass Audio Studio &bull; High-Performance Audio Engineering &bull; macOS Native App & Web DSP
+    </footer>
+  </div>
+
+  <!-- Scripts -->
+  <script src="generator.js"></script>
+  <script src="presets.js"></script>
+  <script src="dsp.js"></script>
+  <script src="visualizer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

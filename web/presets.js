@@ -1,0 +1,185 @@
+/**
+ * presets.js - DeepBass Studio Curated Preset Bank
+ * Factory presets tailored for Kick Drums, 808s, Basslines, Vocals, and Sound FX
+ */
+
+const STUDIO_PRESETS = [
+  {
+    id: 'earthquake-808',
+    name: '💥 Earthquake 808 Boom',
+    category: 'Electronic / Trap',
+    description: 'Massive sub-bass weight with tight punch and harmonic tape drive for huge 808 decay.',
+    settings: {
+      pitchSemitones: -3,
+      pitchCents: 0,
+      pitchMode: 'varispeed',
+      hpfEnabled: true,
+      hpfFreq: 20,
+      bassBoostGain: 15,
+      bassBoostFreq: 55,
+      bassBoostQ: 1.2,
+      mudCutGain: -6,
+      mudCutFreq: 400,
+      mudCutQ: 1.4,
+      highShelfGain: -3,
+      highShelfFreq: 4000,
+      saturationDrive: 45,
+      saturationType: 'tape',
+      saturationMix: 0.65,
+      compThreshold: -20,
+      compRatio: 6,
+      compAttack: 0.010,
+      compRelease: 0.120,
+      loudnessDrive: 8
+    }
+  },
+  {
+    id: 'movie-trailer-voice',
+    name: '🎙️ Movie Trailer Deep Voice',
+    category: 'Vocal / Narration',
+    description: 'Iconic cinematic narrator depth with +10dB chest resonance and aggressive 400Hz mud cleaning.',
+    settings: {
+      pitchSemitones: -4,
+      pitchCents: -15,
+      pitchMode: 'varispeed',
+      hpfEnabled: true,
+      hpfFreq: 30,
+      bassBoostGain: 11,
+      bassBoostFreq: 110,
+      bassBoostQ: 1.0,
+      mudCutGain: -9,
+      mudCutFreq: 420,
+      mudCutQ: 1.6,
+      highShelfGain: 1,
+      highShelfFreq: 4500,
+      saturationDrive: 30,
+      saturationType: 'tube',
+      saturationMix: 0.5,
+      compThreshold: -16,
+      compRatio: 4,
+      compAttack: 0.015,
+      compRelease: 0.090,
+      loudnessDrive: 6
+    }
+  },
+  {
+    id: 'acoustic-kick-punch',
+    name: '🥁 Punchy Acoustic Kick',
+    category: 'Acoustic / Rock',
+    description: 'Thumping 75Hz low-end body with deep 380Hz boxiness scoop and 10ms transient snap.',
+    settings: {
+      pitchSemitones: -2,
+      pitchCents: 0,
+      pitchMode: 'varispeed',
+      hpfEnabled: true,
+      hpfFreq: 25,
+      bassBoostGain: 13,
+      bassBoostFreq: 75,
+      bassBoostQ: 1.3,
+      mudCutGain: -10,
+      mudCutFreq: 380,
+      mudCutQ: 1.8,
+      highShelfGain: -2,
+      highShelfFreq: 5000,
+      saturationDrive: 25,
+      saturationType: 'softclip',
+      saturationMix: 0.45,
+      compThreshold: -18,
+      compRatio: 6,
+      compAttack: 0.010,
+      compRelease: 0.080,
+      loudnessDrive: 7
+    }
+  },
+  {
+    id: 'monster-sub-drop',
+    name: '🔊 Monster Sub-Bass (1 Octave Down)',
+    category: 'Bass / Sound FX',
+    description: 'Pitch shifted down 12 semitones (-1 octave) with extreme sub-40Hz rumble and hot tube drive.',
+    settings: {
+      pitchSemitones: -12,
+      pitchCents: 0,
+      pitchMode: 'varispeed',
+      hpfEnabled: true,
+      hpfFreq: 20,
+      bassBoostGain: 18,
+      bassBoostFreq: 45,
+      bassBoostQ: 1.1,
+      mudCutGain: -8,
+      mudCutFreq: 400,
+      mudCutQ: 1.4,
+      highShelfGain: -6,
+      highShelfFreq: 3500,
+      saturationDrive: 55,
+      saturationType: 'tube',
+      saturationMix: 0.75,
+      compThreshold: -22,
+      compRatio: 8,
+      compAttack: 0.008,
+      compRelease: 0.150,
+      loudnessDrive: 10
+    }
+  },
+  {
+    id: 'thick-bass-guitar',
+    name: '🎸 Warm Studio Bass Guitar',
+    category: 'Bass Instruments',
+    description: 'Round, warm fundamental body at 90Hz with smooth tape compression and clean clarity.',
+    settings: {
+      pitchSemitones: 0,
+      pitchCents: 0,
+      pitchMode: 'varispeed',
+      hpfEnabled: true,
+      hpfFreq: 30,
+      bassBoostGain: 9,
+      bassBoostFreq: 90,
+      bassBoostQ: 1.0,
+      mudCutGain: -6,
+      mudCutFreq: 450,
+      mudCutQ: 1.2,
+      highShelfGain: 0,
+      highShelfFreq: 4000,
+      saturationDrive: 30,
+      saturationType: 'tape',
+      saturationMix: 0.55,
+      compThreshold: -14,
+      compRatio: 4,
+      compAttack: 0.020,
+      compRelease: 0.120,
+      loudnessDrive: 5
+    }
+  },
+  {
+    id: 'club-maximizer',
+    name: '⚡ Club Sound System Maximizer',
+    category: 'Mastering / Club',
+    description: 'High-energy club bass enhancement with overtone exciter for small phone speaker translation.',
+    settings: {
+      pitchSemitones: 0,
+      pitchCents: 0,
+      pitchMode: 'varispeed',
+      hpfEnabled: true,
+      hpfFreq: 25,
+      bassBoostGain: 14,
+      bassBoostFreq: 62,
+      bassBoostQ: 1.4,
+      mudCutGain: -7,
+      mudCutFreq: 390,
+      mudCutQ: 1.5,
+      highShelfGain: -1,
+      highShelfFreq: 6000,
+      saturationDrive: 50,
+      saturationType: 'overtone',
+      saturationMix: 0.70,
+      compThreshold: -19,
+      compRatio: 6,
+      compAttack: 0.010,
+      compRelease: 0.100,
+      loudnessDrive: 9
+    }
+  }
+];
+
+if (typeof window !== 'undefined') {
+  window.STUDIO_PRESETS = STUDIO_PRESETS;
+}
