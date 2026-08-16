@@ -10,19 +10,30 @@ document.addEventListener('DOMContentLoaded', () => {
   let visualizer = null;
   let generator = null;
   let currentSampleType = '808-kick';
+  let currentTrackTitle = 'Heavy 808 Sub Kick';
   let isRecording = false;
   let mediaRecorder = null;
   let recordedChunks = [];
   let recordTimer = null;
   let recordSeconds = 0;
+  let lastRenderedBlob = null;
+  let lastRenderedUrl = null;
+  let lastRenderedFilename = 'deepbass_modified_master.wav';
 
   // Initialize Web Audio Context on first user gesture
   function initAudio() {
-    if (audioCtx) return;
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return;
+    }
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AudioContextClass({ latencyHint: 'interactive', sampleRate: 48000 });
+    window.audioCtx = audioCtx;
 
     dsp = new DeepBassDSP(audioCtx);
+    window.dsp = dsp;
     generator = new AudioSampleGenerator(audioCtx);
 
     const specCanvas = document.getElementById('spectrum-canvas');
@@ -58,16 +69,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (buffer) {
       dsp.setBuffer(buffer);
-      updateTrackInfo(`${getSampleName(type)} (Synthesized 48kHz Stereo)`);
+      currentTrackTitle = getSampleName(type);
+      updateTrackInfo(`${currentTrackTitle} (Synthesized 48kHz Stereo)`);
       updateScrubberDuration(buffer.duration);
+      hideRenderCard();
     }
   }
 
   function getSampleName(type) {
     switch (type) {
-      case '808-kick': return '💥 Heavy 808 Sub Kick';
+      case '808-kick': return '💥 Heavy 808 Kick';
       case 'acoustic-kick': return '🥁 Acoustic Kick Drum';
-      case 'bassline': return '🎸 Funk Bassline Loop (110 BPM)';
+      case 'bassline': return '🎸 Funk Bassline Loop';
       case 'vocal-synth': return '🎙️ Deep Vocal Narration';
       case 'cinematic-impact': return '🔊 Cinematic Sub Impact';
       default: return 'Custom Audio';
@@ -182,12 +195,37 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // --- File Drag & Drop / Upload ---
+  // --- File Browsing and Drag-and-Drop ---
   const fileDrop = document.getElementById('file-dropzone');
   const fileInput = document.getElementById('audio-file-input');
+  const browseBtn = document.getElementById('btn-browse-files');
 
-  if (fileDrop && fileInput) {
-    fileDrop.addEventListener('click', () => fileInput.click());
+  function openFilePicker() {
+    initAudio();
+    // If inside native macOS Cocoa App, trigger native NSOpenPanel bridge
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeBridge) {
+      window.webkit.messageHandlers.nativeBridge.postMessage({ action: 'openFileDialog' });
+      return;
+    }
+    // Browser fallback
+    if (fileInput) {
+      fileInput.click();
+    }
+  }
+
+  if (browseBtn) {
+    browseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openFilePicker();
+    });
+  }
+
+  if (fileDrop) {
+    fileDrop.addEventListener('click', (e) => {
+      if (e.target !== browseBtn && e.target !== fileInput) {
+        openFilePicker();
+      }
+    });
 
     fileDrop.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -205,7 +243,9 @@ document.addEventListener('DOMContentLoaded', () => {
         handleAudioFile(e.dataTransfer.files[0]);
       }
     });
+  }
 
+  if (fileInput) {
     fileInput.addEventListener('change', (e) => {
       if (e.target.files && e.target.files.length > 0) {
         handleAudioFile(e.target.files[0]);
@@ -213,19 +253,51 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Global window drag-and-drop
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleAudioFile(e.dataTransfer.files[0]);
+    }
+  });
+
   async function handleAudioFile(file) {
     initAudio();
-    const arrayBuffer = await file.arrayBuffer();
     try {
+      const arrayBuffer = await file.arrayBuffer();
       const decoded = await audioCtx.decodeAudioData(arrayBuffer);
       dsp.setBuffer(decoded);
+      currentSampleType = 'custom-file';
+      currentTrackTitle = file.name.replace(/\.[^/.]+$/, '');
       sourceChips.forEach(c => c.classList.remove('active'));
       updateTrackInfo(`📁 ${file.name} (${Math.round(decoded.duration)}s)`);
       updateScrubberDuration(decoded.duration);
+      hideRenderCard();
     } catch (err) {
       alert(`Could not decode audio file: ${err.message}`);
     }
   }
+
+  // Bridge method called from Cocoa native macOS app
+  window.loadAudioFromBase64 = function(filename, base64Data) {
+    initAudio();
+    fetch(`data:audio/wav;base64,${base64Data}`)
+      .then(r => r.arrayBuffer())
+      .then(buf => audioCtx.decodeAudioData(buf))
+      .then(decoded => {
+        dsp.setBuffer(decoded);
+        currentSampleType = 'custom-file';
+        currentTrackTitle = filename.replace(/\.[^/.]+$/, '');
+        sourceChips.forEach(c => c.classList.remove('active'));
+        updateTrackInfo(`📁 ${filename} (${Math.round(decoded.duration)}s)`);
+        updateScrubberDuration(decoded.duration);
+        hideRenderCard();
+      })
+      .catch(err => {
+        alert(`Error loading native file: ${err.message}`);
+      });
+  };
 
   // --- Microphone Recording ---
   const micRecordBtn = document.getElementById('btn-mic-record');
@@ -251,9 +323,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const arrayBuf = await blob.arrayBuffer();
             const decoded = await audioCtx.decodeAudioData(arrayBuf);
             dsp.setBuffer(decoded);
+            currentSampleType = 'voice-recording';
+            currentTrackTitle = 'Voice Recording';
             updateTrackInfo(`🎙️ Microphone Voice Recording (${decoded.duration.toFixed(1)}s)`);
             updateScrubberDuration(decoded.duration);
             stream.getTracks().forEach(track => track.stop());
+            hideRenderCard();
           };
 
           mediaRecorder.start();
@@ -314,7 +389,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const targetFreq = baseFreq * ratio;
 
     const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-    // Base is C3 (MIDI 48)
     const midiTarget = Math.round(48 + semitones + cents / 100);
     const octave = Math.floor(midiTarget / 12) - 1;
     const noteIdx = ((midiTarget % 12) + 12) % 12;
@@ -538,42 +612,133 @@ document.addEventListener('DOMContentLoaded', () => {
     // Limiter
     loudnessSlider.value = s.loudnessDrive;
     updateLoudness();
+    hideRenderCard();
   }
 
-  // --- Master WAV Exporter ---
-  const exportBtn = document.getElementById('btn-export-wav');
-  if (exportBtn) {
-    exportBtn.addEventListener('click', async () => {
-      initAudio();
-      if (!dsp.currentBuffer) {
-        alert('Please load an audio sample or file first.');
+  // --- Master Rendering and Download Pipeline ---
+  const renderHeaderBtn = document.getElementById('btn-render-action');
+  const renderNowBtn = document.getElementById('btn-render-now');
+  const rerenderBtn = document.getElementById('btn-rerender-settings');
+  const renderProgressBox = document.getElementById('render-progress-box');
+  const renderedOutputCard = document.getElementById('rendered-output-card');
+  const renderedFilenameEl = document.getElementById('rendered-filename');
+  const renderedDurationTag = document.getElementById('rendered-duration-tag');
+  const renderedFilesizeTag = document.getElementById('rendered-filesize-tag');
+  const renderedAudioPlayer = document.getElementById('rendered-audio-player');
+  const downloadRenderedBtn = document.getElementById('btn-download-rendered-wav');
+  const saveToast = document.getElementById('save-status-toast');
+
+  function hideRenderCard() {
+    if (renderedOutputCard) renderedOutputCard.classList.add('hidden');
+    if (renderProgressBox) renderProgressBox.classList.add('hidden');
+    if (saveToast) saveToast.classList.add('hidden');
+  }
+
+  async function startAudioRender() {
+    initAudio();
+    if (!dsp.currentBuffer) {
+      alert('Please select or upload an audio file first.');
+      return;
+    }
+
+    if (renderProgressBox) renderProgressBox.classList.remove('hidden');
+    if (renderedOutputCard) renderedOutputCard.classList.add('hidden');
+    if (renderNowBtn) renderNowBtn.disabled = true;
+    if (renderHeaderBtn) renderHeaderBtn.disabled = true;
+
+    try {
+      const wavBlob = await dsp.exportToWav();
+      lastRenderedBlob = wavBlob;
+
+      if (lastRenderedUrl) {
+        URL.revokeObjectURL(lastRenderedUrl);
+      }
+      lastRenderedUrl = URL.createObjectURL(wavBlob);
+
+      const pitchRatio = (dsp.pitchMode === 'varispeed') ? Math.pow(2, (dsp.pitchSemitones + dsp.pitchCents / 100) / 12) : 1.0;
+      const finalDuration = dsp.currentBuffer.duration / pitchRatio;
+      const sizeMb = (wavBlob.size / (1024 * 1024)).toFixed(2);
+      
+      const cleanTitle = currentTrackTitle.replace(/[^a-zA-Z0-9_-]/g, '_');
+      lastRenderedFilename = `deepbass_${cleanTitle}_${Math.abs(dsp.pitchSemitones)}st_${Date.now()}.wav`;
+
+      // Update Rendered Card
+      if (renderedFilenameEl) renderedFilenameEl.textContent = lastRenderedFilename;
+      if (renderedDurationTag) renderedDurationTag.textContent = `⏱️ ${formatTime(finalDuration)}`;
+      if (renderedFilesizeTag) renderedFilesizeTag.textContent = `📦 ${sizeMb} MB`;
+
+      if (renderedAudioPlayer) {
+        renderedAudioPlayer.src = lastRenderedUrl;
+        renderedAudioPlayer.load();
+      }
+
+      if (renderProgressBox) renderProgressBox.classList.add('hidden');
+      if (renderedOutputCard) renderedOutputCard.classList.remove('hidden');
+
+      // Scroll smoothly to render card
+      renderedOutputCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    } catch (err) {
+      alert(`Render failed: ${err.message}`);
+      if (renderProgressBox) renderProgressBox.classList.add('hidden');
+    } finally {
+      if (renderNowBtn) renderNowBtn.disabled = false;
+      if (renderHeaderBtn) renderHeaderBtn.disabled = false;
+    }
+  }
+
+  if (renderHeaderBtn) renderHeaderBtn.addEventListener('click', startAudioRender);
+  if (renderNowBtn) renderNowBtn.addEventListener('click', startAudioRender);
+  if (rerenderBtn) rerenderBtn.addEventListener('click', startAudioRender);
+
+  // Trigger file download / save
+  if (downloadRenderedBtn) {
+    downloadRenderedBtn.addEventListener('click', async () => {
+      if (!lastRenderedBlob) {
+        await startAudioRender();
+        if (!lastRenderedBlob) return;
+      }
+
+      // 1. Check if running inside native macOS Cocoa app
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeBridge) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const base64Data = reader.result.split(',')[1];
+          window.webkit.messageHandlers.nativeBridge.postMessage({
+            action: 'saveFileDialog',
+            filename: lastRenderedFilename,
+            base64: base64Data
+          });
+        };
+        reader.readAsDataURL(lastRenderedBlob);
         return;
       }
 
-      exportBtn.disabled = true;
-      exportBtn.textContent = '⏳ Rendering High-Res WAV...';
+      // 2. Standard Web Browser Download
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = lastRenderedUrl;
+      a.download = lastRenderedFilename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+      }, 500);
 
-      try {
-        const wavBlob = await dsp.exportToWav();
-        const url = URL.createObjectURL(wavBlob);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
-        a.download = `deepbass_${currentSampleType}_${Date.now()}.wav`;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 1000);
-      } catch (err) {
-        alert(`Export failed: ${err.message}`);
-      } finally {
-        exportBtn.disabled = false;
-        exportBtn.textContent = '💾 Export Master WAV';
+      if (saveToast) {
+        saveToast.classList.remove('hidden');
+        saveToast.textContent = `✅ Download started: ${lastRenderedFilename} has been saved to your Downloads folder!`;
       }
     });
   }
+
+  // Callback when macOS native app successfully saves the file
+  window.onNativeSaveSuccess = function(savedPath) {
+    if (saveToast) {
+      saveToast.classList.remove('hidden');
+      saveToast.textContent = `✅ File saved successfully to: ${savedPath}`;
+    }
+  };
 
   // Keyboard Shortcuts
   window.addEventListener('keydown', (e) => {
@@ -583,6 +748,8 @@ document.addEventListener('DOMContentLoaded', () => {
       togglePlay();
     } else if (e.key === 'b' || e.key === 'B') {
       if (bypassBtn) bypassBtn.click();
+    } else if (e.key === 'e' || e.key === 'E') {
+      startAudioRender();
     }
   });
 });

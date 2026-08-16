@@ -13,7 +13,7 @@
     // 1. Configure Window Frame & Style
     NSRect screenRect = [[NSScreen mainScreen] visibleFrame];
     CGFloat width = MIN(1360, screenRect.size.width - 60);
-    CGFloat height = MIN(920, screenRect.size.height - 60);
+    CGFloat height = MIN(940, screenRect.size.height - 60);
     CGFloat x = screenRect.origin.x + (screenRect.size.width - width) / 2;
     CGFloat y = screenRect.origin.y + (screenRect.size.height - height) / 2;
     NSRect windowRect = NSMakeRect(x, y, width, height);
@@ -56,7 +56,6 @@
     NSString *htmlPath = [resourcePath stringByAppendingPathComponent:@"web/index.html"];
 
     if (![[NSFileManager defaultManager] fileExistsAtPath:htmlPath]) {
-        // Fallback for direct development running from source directory
         NSString *currentDir = [[NSFileManager defaultManager] currentDirectoryPath];
         htmlPath = [currentDir stringByAppendingPathComponent:@"../web/index.html"];
         if (![[NSFileManager defaultManager] fileExistsAtPath:htmlPath]) {
@@ -97,7 +96,7 @@
     NSMenuItem *fileMenuItem = [[NSMenuItem alloc] init];
     NSMenu *fileMenu = [[NSMenu alloc] initWithTitle:@"File"];
     [fileMenu addItemWithTitle:@"Open Audio File..." action:@selector(openAudioFileDialog) keyEquivalent:@"o"];
-    [fileMenu addItemWithTitle:@"Export Master WAV..." action:@selector(triggerExportWav) keyEquivalent:@"e"];
+    [fileMenu addItemWithTitle:@"Render & Export Master WAV..." action:@selector(triggerExportWav) keyEquivalent:@"e"];
     [fileMenu addItem:[NSMenuItem separatorItem]];
     [fileMenu addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
     [fileMenuItem setSubmenu:fileMenu];
@@ -129,31 +128,71 @@
     panel.canChooseFiles = YES;
     panel.canChooseDirectories = NO;
     panel.allowsMultipleSelection = NO;
+    
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     panel.allowedFileTypes = @[@"wav", @"mp3", @"m4a", @"aac", @"flac", @"aiff", @"ogg"];
+#pragma clang diagnostic pop
 
-    if ([panel runModal] == NSModalResponseOK) {
-        NSURL *url = [[panel URLs] firstObject];
-        if (url) {
-            NSData *data = [NSData dataWithContentsOfURL:url];
-            NSString *base64 = [data base64EncodedStringWithOptions:0];
-            NSString *filename = [url lastPathComponent];
-            NSString *js = [NSString stringWithFormat:
-                @"fetch('data:audio/wav;base64,%@')"
-                @".then(r => r.arrayBuffer())"
-                @".then(buf => window.audioCtx ? window.audioCtx.decodeAudioData(buf) : Promise.reject('No context'))"
-                @".then(decoded => {"
-                @"  if (window.dsp) {"
-                @"    window.dsp.setBuffer(decoded);"
-                @"    document.getElementById('current-track-name').textContent = '📁 %@';"
-                @"  }"
-                @"});", base64, filename];
-            [self.webView evaluateJavaScript:js completionHandler:nil];
+    [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSModalResponseOK) {
+            NSURL *url = [[panel URLs] firstObject];
+            if (url) {
+                NSData *data = [NSData dataWithContentsOfURL:url];
+                if (data) {
+                    NSString *base64 = [data base64EncodedStringWithOptions:0];
+                    NSString *filename = [url lastPathComponent];
+                    NSString *js = [NSString stringWithFormat:
+                        @"if (window.loadAudioFromBase64) {"
+                        @"  window.loadAudioFromBase64('%@', '%@');"
+                        @"} else {"
+                        @"  fetch('data:audio/wav;base64,%@')"
+                        @"  .then(r => r.arrayBuffer())"
+                        @"  .then(buf => window.audioCtx.decodeAudioData(buf))"
+                        @"  .then(decoded => window.dsp.setBuffer(decoded));"
+                        @"}", filename, base64, base64];
+                    [self.webView evaluateJavaScript:js completionHandler:nil];
+                }
+            }
         }
-    }
+    }];
+}
+
+- (void)saveAudioFileWithBase64:(NSString *)base64 defaultName:(NSString *)defaultName {
+    NSSavePanel *savePanel = [NSSavePanel savePanel];
+    savePanel.canCreateDirectories = YES;
+    savePanel.nameFieldStringValue = defaultName ?: @"deepbass_master.wav";
+    
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    savePanel.allowedFileTypes = @[@"wav"];
+#pragma clang diagnostic pop
+
+    [savePanel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSModalResponseOK) {
+            NSURL *url = [savePanel URL];
+            if (url) {
+                NSData *audioData = [[NSData alloc] initWithBase64EncodedString:base64 options:NSDataBase64DecodingIgnoreUnknownCharacters];
+                NSError *writeErr = nil;
+                [audioData writeToURL:url options:NSDataWritingAtomic error:&writeErr];
+                
+                if (writeErr) {
+                    NSAlert *alert = [[NSAlert alloc] init];
+                    alert.messageText = @"Save Failed";
+                    alert.informativeText = [writeErr localizedDescription];
+                    [alert runModal];
+                } else {
+                    // Notify JS of successful save
+                    NSString *js = [NSString stringWithFormat:@"if (window.onNativeSaveSuccess) { window.onNativeSaveSuccess('%@'); }", [url path]];
+                    [self.webView evaluateJavaScript:js completionHandler:nil];
+                }
+            }
+        }
+    }];
 }
 
 - (void)triggerExportWav {
-    [self.webView evaluateJavaScript:@"document.getElementById('btn-export-wav')?.click();" completionHandler:nil];
+    [self.webView evaluateJavaScript:@"document.getElementById('btn-render-action')?.click();" completionHandler:nil];
 }
 
 - (void)triggerPlayPause {
@@ -164,10 +203,22 @@
     [self.webView evaluateJavaScript:@"document.getElementById('btn-ab-bypass')?.click();" completionHandler:nil];
 }
 
-// WKScriptMessageHandler for Native macOS Notifications
+// WKScriptMessageHandler for Native macOS Bridge
 - (void)userContentController:(WKUserContentController *)userContentController didReceiveScriptMessage:(WKScriptMessage *)message {
     if ([message.name isEqualToString:@"nativeBridge"]) {
-        NSLog(@"Bridge message received: %@", message.body);
+        NSDictionary *dict = (NSDictionary *)message.body;
+        if (![dict isKindOfClass:[NSDictionary class]]) return;
+
+        NSString *action = dict[@"action"];
+        if ([action isEqualToString:@"openFileDialog"]) {
+            [self openAudioFileDialog];
+        } else if ([action isEqualToString:@"saveFileDialog"]) {
+            NSString *base64 = dict[@"base64"];
+            NSString *filename = dict[@"filename"];
+            if (base64) {
+                [self saveAudioFileWithBase64:base64 defaultName:filename];
+            }
+        }
     }
 }
 

@@ -236,6 +236,18 @@ body {
   box-shadow: 0 0 15px rgba(244, 63, 94, 0.4);
 }
 
+.btn-browse {
+  background: rgba(0, 242, 254, 0.12);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 242, 254, 0.3);
+  padding: 8px 14px;
+}
+
+.btn-browse:hover {
+  background: rgba(0, 242, 254, 0.25);
+  border-color: var(--accent-cyan);
+}
+
 /* Preset & Audio Source Bar */
 .source-preset-grid {
   display: grid;
@@ -321,24 +333,35 @@ body {
   align-items: center;
   justify-content: space-between;
   background: var(--bg-input);
-  border: 1px dashed var(--border-highlight);
+  border: 1.5px dashed var(--border-highlight);
   border-radius: var(--radius-md);
-  padding: 10px 14px;
+  padding: 12px 16px;
   cursor: pointer;
   transition: all 0.2s ease;
+  position: relative;
 }
 
 .file-dropzone-inline:hover, .file-dropzone-inline.dragover {
   border-color: var(--accent-cyan);
   background: rgba(0, 242, 254, 0.05);
+  box-shadow: 0 0 15px -3px var(--accent-cyan-glow);
 }
 
 .file-drop-info {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.visually-hidden-file-input {
+  position: absolute;
+  width: 0.1px;
+  height: 0.1px;
+  opacity: 0;
+  overflow: hidden;
+  z-index: -1;
 }
 
 /* Preset Cards Grid */
@@ -562,7 +585,164 @@ body {
   flex: 1;
 }
 
-/* DSP Control Racks (The Studio Console) */
+/* ==========================================================================
+   Dedicated Render & Download Section
+   ========================================================================== */
+.render-deck-panel {
+  background: linear-gradient(135deg, rgba(15, 20, 34, 0.95) 0%, rgba(21, 27, 45, 0.95) 100%);
+  border: 1px solid rgba(0, 242, 254, 0.3);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: 0 12px 36px -8px rgba(0, 0, 0, 0.7), 0 0 24px -5px var(--accent-cyan-glow);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.render-deck-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.render-progress-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  animation: fadeIn 0.25s ease;
+}
+
+.render-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(0, 242, 254, 0.2);
+  border-top-color: var(--accent-cyan);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rendered-output-card {
+  background: var(--bg-input);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: var(--radius-md);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.25);
+}
+
+.rendered-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rendered-badge {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--accent-emerald);
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.rendered-filename {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+}
+
+.rendered-meta-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.rendered-meta-tags span {
+  background: var(--bg-card);
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+}
+
+.rendered-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg-card);
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.rendered-audio-element {
+  width: 100%;
+  height: 40px;
+  outline: none;
+  border-radius: 6px;
+}
+
+.rendered-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.btn-download-giant {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 12px 28px;
+  border: none;
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 20px -2px rgba(16, 185, 129, 0.5);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-download-giant:hover {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(16, 185, 129, 0.6);
+}
+
+.save-status-toast {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-emerald);
+  background: rgba(16, 185, 129, 0.1);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+/* ==========================================================================
+   DSP Control Racks (The Studio Console)
+   ========================================================================== */
 .dsp-racks-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

@@ -35,8 +35,8 @@
         <button id="btn-ab-bypass" class="btn btn-bypass" title="Toggle between Raw Original and Deep Processed (Hotkey: B)">
           ⚡ DEEP BASS ACTIVE
         </button>
-        <button id="btn-export-wav" class="btn btn-primary" title="Render 32-bit float offline DSP graph to 16-bit Master WAV">
-          💾 Export Master WAV
+        <button id="btn-render-action" class="btn btn-primary" title="Render full DSP graph to Master WAV">
+          ⚡ Render & Download Song
         </button>
       </div>
     </header>
@@ -68,13 +68,20 @@
           <button class="source-chip" data-sample="cinematic-impact">🔊 Sub Impact</button>
         </div>
 
-        <div id="file-dropzone" class="file-dropzone-inline">
+        <!-- Accessible File Dropzone & Click-to-Browse with dedicated button -->
+        <label for="audio-file-input" id="file-dropzone" class="file-dropzone-inline">
           <div class="file-drop-info">
-            <span style="font-size: 16px;">📂</span>
-            <span>Drop custom audio file here or click to browse (WAV, MP3, AAC, FLAC, M4A, OGG)</span>
+            <span style="font-size: 20px;">📂</span>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <strong style="color: var(--text-main); font-size: 12px;">Drop any audio file here (or click to browse)</strong>
+              <span style="font-size: 11px; color: var(--text-dim);">Supports WAV, MP3, AAC, M4A, FLAC, AIFF, OGG</span>
+            </div>
           </div>
-          <input type="file" id="audio-file-input" accept="audio/*" class="hidden">
-        </div>
+          <button type="button" id="btn-browse-files" class="btn btn-browse">
+            📁 Browse Files...
+          </button>
+          <input type="file" id="audio-file-input" accept="audio/*" class="visually-hidden-file-input">
+        </label>
       </div>
 
       <!-- Right: Studio Preset Bank -->
@@ -153,6 +160,56 @@
         <span style="font-size: 11px; color: var(--text-dim); font-weight: 600;">MASTER:</span>
         <input type="range" id="master-volume-slider" class="control-slider" min="0" max="100" value="90">
         <span id="master-volume-val" class="control-val" style="min-width: 32px; font-size: 11px;">90%</span>
+      </div>
+    </section>
+
+    <!-- Dedicated Render & Download Modified Song Section -->
+    <section class="render-deck-panel">
+      <div class="render-deck-header">
+        <div class="panel-title">
+          <span>05.</span> Render & Download Modified Song
+        </div>
+        <button id="btn-render-now" class="btn btn-primary" style="padding: 10px 22px; font-size: 14px;">
+          ⚡ Render Deep & Loud Master
+        </button>
+      </div>
+
+      <!-- Render Progress State -->
+      <div id="render-progress-box" class="render-progress-box hidden">
+        <div class="render-spinner"></div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <strong style="color: var(--text-main); font-size: 13px;">Rendering High-Definition 32-bit Float DSP Audio...</strong>
+          <span style="font-size: 11px; color: var(--text-muted);">Applying pitch down, sub EQ sculpting, tube saturation, compressor, and peak limiting</span>
+        </div>
+      </div>
+
+      <!-- Rendered Output & Download Deck (Appears once rendered) -->
+      <div id="rendered-output-card" class="rendered-output-card hidden">
+        <div class="rendered-header-info">
+          <div class="rendered-badge">✅ MODIFIED SONG READY</div>
+          <h3 id="rendered-filename" class="rendered-filename">deepbass_modified_master.wav</h3>
+          <div class="rendered-meta-tags">
+            <span id="rendered-duration-tag">⏱️ 0:00</span>
+            <span>🎧 48,000 Hz Stereo</span>
+            <span>🎚️ 16-Bit PCM WAV</span>
+            <span id="rendered-filesize-tag">📦 0.0 MB</span>
+          </div>
+        </div>
+
+        <div class="rendered-preview-wrap">
+          <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">🎧 Preview Rendered Audio:</span>
+          <audio id="rendered-audio-player" controls class="rendered-audio-element"></audio>
+        </div>
+
+        <div class="rendered-actions-row">
+          <button id="btn-download-rendered-wav" class="btn btn-download-giant">
+            ⬇️ Download Modified Audio (WAV)
+          </button>
+          <button id="btn-rerender-settings" class="btn" style="font-size: 12px;">
+            🔄 Re-Render With New Settings
+          </button>
+        </div>
+        <div id="save-status-toast" class="save-status-toast hidden"></div>
       </div>
     </section>
 
